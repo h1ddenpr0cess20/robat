@@ -9,8 +9,9 @@ import { turfTexture, TILE } from 'madness-engine/textures/ground';
 import { CAGE, L_SCREEN, TARGETS } from './cage.js';
 
 const W = CAGE.x1 - CAGE.x0, LEN = CAGE.back - CAGE.front, MIDZ = (CAGE.back + CAGE.front) / 2;
-/** The cages alongside, by their offset across. */
-export const NEIGHBORS = Object.freeze([-W - 0.9, W + 0.9]);
+/** The cages alongside, by their offset across: a walkway between, wide enough for the stat screen. */
+const GAP = 2.6;
+export const NEIGHBORS = Object.freeze([-W - GAP, W + GAP]);
 const NET_TILE = 0.36;
 
 const canvas = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -164,7 +165,7 @@ export function createCage(GFX, scene) {
   // ——— the lot
   floor(-60, 60, -70, 40, -0.005, asphalt, 4);
   // The concrete pad the cages stand on.
-  floor(CAGE.x0 + NEIGHBORS[0] - 1.2, CAGE.x1 + NEIGHBORS[1] + 1.2, CAGE.front - 2.5, CAGE.back + 2.5, -0.002, new GFX.MeshStandardMaterial({ color: new GFX.Color('#4a4b50'), roughness: 0.9 }), 2);
+  floor(CAGE.x0 + NEIGHBORS[0] - 6.5, CAGE.x1 + NEIGHBORS[1] + 6.5, CAGE.front - 2.5, CAGE.back + 2.5, -0.002, new GFX.MeshStandardMaterial({ color: new GFX.Color('#4a4b50'), roughness: 0.9 }), 2);
 
   /** One cage's frame, nets and turf, offset `dx` across. Ours (`live`) has nets that give. */
   const nets = {};
@@ -225,8 +226,9 @@ export function createCage(GFX, scene) {
     pads[tg.name] = { holder, mat, swing: 0, glow: 0 };
   }
 
-  // ——— the stat screen, on its post outside the right-hand net, turned to the batter (screen.js paints its face)
-  const SCREEN = { w: 2.3, h: 1.15, at: [CAGE.x1 + 0.45, 2.05, -3.6], yaw: -0.42 };
+  // ——— the stat screen, on its post in the walkway right of the cage, turned to the batter (screen.js paints its
+  // face). Turned, it spans 2.1 m across: it stands clear of both nets.
+  const SCREEN = { w: 2.3, h: 1.15, at: [CAGE.x1 + GAP / 2, 2.05, -3.6], yaw: -0.42 };
   const mount = new GFX.Group();
   mount.position.set(...SCREEN.at); mount.rotation.y = SCREEN.yaw;
   group.add(mount);
@@ -257,7 +259,7 @@ export function createCage(GFX, scene) {
     add(g, fence, { at: [cx, 1.2, cz], rot: [0, ry, 0], shadow: false });
   }
   if (typeof document !== 'undefined') {
-    const kiosk = new GFX.Group(); kiosk.position.set(-10.5, 0, -5); kiosk.rotation.y = Math.PI / 2; group.add(kiosk);
+    const kiosk = new GFX.Group(); kiosk.position.set(CAGE.x0 + NEIGHBORS[0] - 2.6, 0, -5); kiosk.rotation.y = Math.PI / 2; group.add(kiosk);
     add(new GFX.BoxGeometry(6, 3.2, 3.6), new GFX.MeshStandardMaterial({ color: new GFX.Color('#2b2440'), roughness: 0.8 }), { at: [0, 1.6, 0], parent: kiosk });
     add(new GFX.BoxGeometry(2.2, 1.3, 0.05), new GFX.MeshStandardMaterial({ color: new GFX.Color('#ffd27a'), emissive: new GFX.Color('#ffb84a'), emissiveIntensity: 0.9 }), { at: [0, 1.5, 1.81], parent: kiosk, shadow: false });
     const sign = new GFX.MeshBasicMaterial({ map: signTexture(GFX, ['ROBAT', 'BATTING CAGES · OPEN LATE']) });
