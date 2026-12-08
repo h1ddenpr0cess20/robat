@@ -272,8 +272,10 @@ export function createGame(GFX, ctx) {
         break;
       }
       case 'after': {
+        // The swing's clock runs on: a late swing is still following through when the ball dies in the back net.
+        game.tau += dt;
         if (game.t > 0.45 && ctx.director.mode !== 'plate') ctx.director.mode = 'plate';
-        if (game.t > 1.1 && batter.state === 'stance') {
+        if (game.t > 1.1 && (batter.state === 'stance' || game.t > 4)) {
           if (game.pitchNo >= ROUND) finishRound(); else startCue();
         }
         break;
