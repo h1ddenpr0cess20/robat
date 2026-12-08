@@ -48,8 +48,14 @@ export function createUI(root, { save, handlers: h }) {
   const menuEl = el('div', { class: 'menu', hidden: true });
   const tabs = { play: 'Machine', locker: 'Locker', stats: 'Numbers', settings: 'Settings', help: 'Help' };
   const menu = { tab: null, lockerPage: 'ball' };
+  /**
+   * The locker's custom colors and stitching, as picked but not yet applied: remaking the ball (or the grip, or the
+   * glow) on every step of a color picker's drag would stall the game, so a change waits for Apply. By slot: 'ball',
+   * 'grip', 'accent'. Closing the menu drops what was not applied.
+   */
+  const pending = {};
   menu.open = (tab) => { menu.tab = tab; menuEl.hidden = false; render(); h.onPanel?.(tab, menu.lockerPage); };
-  menu.close = () => { menu.tab = null; menuEl.hidden = true; h.onPanel?.(null); };
+  menu.close = () => { menu.tab = null; menuEl.hidden = true; for (const k in pending) delete pending[k]; h.onPanel?.(null); };
   menu.toggle = (tab) => (menu.tab === tab ? menu.close() : menu.open(tab));
   menu.refresh = () => { if (menu.tab) render(); };
 
@@ -105,29 +111,58 @@ export function createUI(root, { save, handlers: h }) {
   };
   const dots = (colors) => el('span', { class: 'dots' }, ...colors.filter(Boolean).map((c) => el('i', { style: `background:${c}` })));
   const color = (label, value, onInput) => el('label', { class: 'pick' }, el('input', { type: 'color', value, onInput: (e) => onInput(e.target.value) }), label);
+  /** Undo and Apply for a pending change: `dirty()` says whether there is one; returns { bar, sync() } (sync after a change). */
+  const applyBar = (dirty, onUndo, onApply) => {
+    const undo = el('button', { class: 'pill', onClick: onUndo }, 'Undo');
+    const apply = el('button', { class: 'pill go', onClick: onApply }, 'Apply');
+    const note = el('small', {}, 'Not applied yet');
+    const sync = () => { const d = dirty(); undo.disabled = apply.disabled = !d; note.hidden = !d; };
+    sync();
+    return { bar: el('div', { class: 'apply' }, note, undo, apply), sync };
+  };
+  /** One staged color for loadout slot `slot` (the grip, the glow): picked freely, put on with Apply. */
+  const stagedColor = (slot, label) => {
+    const now = () => S().loadout[slot];
+    const value = pending[slot] ?? now();
+    const { bar, sync } = applyBar(() => slot in pending && pending[slot] !== now(),
+      () => { delete pending[slot]; render(); },
+      () => { const v = pending[slot]; delete pending[slot]; h.onPick(slot, v); render(); });
+    return el('div', { class: 'custom' }, color(label, value, (v) => { pending[slot] = v; sync(); }), bar);
+  };
 
+  const BALL_KEYS = ['leather', 'cover2', 'stitches', 'stitches2', 'ink', 'pattern', 'style', 'count'];
   function ballPage() {
     const b = S().loadout.ball;
     const pal = (id) => BASEBALL_PALETTES[id];
     const grid = el('div', { class: 'grid pal' }, ...LOCKER.ball.map((item) => card('ball', item, !b.custom && b.palette === item.id,
       dots([pal(item.id).leather, pal(item.id).cover2, pal(item.id).stitches, pal(item.id).stitches2]),
-      () => { h.onBall({ palette: item.id, custom: false, ...fromPalette(item.id) }); render(); })));
-    const set = (change) => { h.onBall({ ...change, custom: true }); };
-    const seg = (key, options) => el('div', { class: 'seg' }, ...options.map(([v, n]) => el('button', { class: b[key] === v ? 'on' : '', onClick: () => { set({ [key]: v }); render(); } }, n)));
-    const count = el('output', {}, String(b.count));
+      () => { delete pending.ball; h.onBall({ palette: item.id, custom: false, ...fromPalette(item.id) }); render(); })));
+    // Your own: everything below is picked into the pending ball, and goes on the real one with Apply.
+    const d = pending.ball ?? Object.fromEntries(BALL_KEYS.map((k) => [k, b[k]]));
+    const { bar, sync } = applyBar(() => BALL_KEYS.some((k) => d[k] !== b[k]),
+      () => { delete pending.ball; render(); },
+      () => { delete pending.ball; h.onBall({ ...d, custom: true }); render(); });
+    const stage = (change) => { Object.assign(d, change); pending.ball = d; sync(); };
+    const seg = (key, options) => el('div', { class: 'seg' }, ...options.map(([v, n]) => el('button', { class: d[key] === v ? 'on' : '', onClick: () => { stage({ [key]: v }); render(); } }, n)));
+    const count = el('output', {}, String(d.count));
+    // The second cover follows the leather while they match.
+    const cover2 = color('Second cover', d.cover2, (v) => stage({ cover2: v }));
+    const leather = color('Leather', d.leather, (v) => {
+      if (d.cover2 === d.leather) { cover2.querySelector('input').value = v; stage({ leather: v, cover2: v }); } else stage({ leather: v });
+    });
     return el('div', {},
       el('h3', {}, 'Presets'), grid,
       el('h3', {}, 'Your own ', b.custom ? el('span', { class: 'tagon' }, 'in use') : null),
       el('div', { class: 'custom' },
-        color('Leather', b.leather, (v) => set({ leather: v, cover2: b.cover2 === b.leather ? v : b.cover2 })),
-        color('Second cover', b.cover2, (v) => set({ cover2: v })),
-        color('Thread', b.stitches, (v) => set({ stitches: v })),
-        color('Second thread', b.stitches2, (v) => set({ stitches2: v })),
-        color('Ink', b.ink, (v) => set({ ink: v }))),
+        leather, cover2,
+        color('Thread', d.stitches, (v) => stage({ stitches: v })),
+        color('Second thread', d.stitches2, (v) => stage({ stitches2: v })),
+        color('Ink', d.ink, (v) => stage({ ink: v }))),
       el('div', { class: 'row' }, el('span', {}, 'Threads', el('small', {}, 'One color, one a side, or taking turns')), seg('pattern', [['solid', 'One'], ['split', 'Split'], ['alternate', 'Alternate']])),
       el('div', { class: 'row' }, el('span', {}, 'Seam', el('small', {}, 'Raised (pro) or flat (college)')), seg('style', [['raised', 'Raised'], ['flat', 'Flat']])),
       el('div', { class: 'row' }, el('span', {}, 'Stitches ', count, el('small', {}, 'Double stitches round the seam (108 is regulation)')),
-        el('input', { type: 'range', min: 40, max: 160, step: 2, value: b.count, onInput: (e) => { count.textContent = e.target.value; }, onChange: (e) => set({ count: +e.target.value }) })));
+        el('input', { type: 'range', min: 40, max: 160, step: 2, value: d.count, onInput: (e) => { count.textContent = e.target.value; stage({ count: +e.target.value }); } })),
+      bar);
   }
   const fromPalette = (id) => {
     const p = BASEBALL_PALETTES[id];
@@ -142,7 +177,7 @@ export function createUI(root, { save, handlers: h }) {
       el('h3', {}, 'Stain'),
       el('div', { class: 'grid' }, ...LOCKER.stain.map((item) => card('stain', item, lo.stain === item.id, el('i', { class: 'sw', style: `background:${item.color ?? 'linear-gradient(90deg,#e8c99a,#b88a5a)'}` }), () => { h.onPick('stain', item.id); render(); }))),
       el('h3', {}, 'Grip tape'),
-      el('div', { class: 'custom' }, color('Grip', lo.grip, (v) => h.onPick('grip', v))));
+      stagedColor('grip', 'Grip'));
   }
 
   function robotPage() {
@@ -151,7 +186,7 @@ export function createUI(root, { save, handlers: h }) {
       el('h3', {}, 'Finish'),
       el('div', { class: 'grid' }, ...LOCKER.shell.map((item) => card('shell', item, lo.shell === item.id, null, () => { h.onPick('shell', item.id); render(); }))),
       el('h3', {}, 'Eyes and lamps'),
-      el('div', { class: 'custom' }, color('Glow', lo.accent, (v) => h.onPick('accent', v))));
+      stagedColor('accent', 'Glow'));
   }
 
   function statsPane() {
