@@ -49,8 +49,11 @@ export function createDirector(GFX, stage, ctx) {
         break;
       }
       default: // the plate: over the robot's shoulder, down the cage
-        want.pos.set(0.45, 1.62, 2.95);
-        want.look.set(0.05, 1.45, -12);
+        // On a tall, narrow screen the robot (standing to the left of the plate) falls out of frame: slide the whole
+        // view toward it, keeping the line down the cage, until it and the strike zone both fit.
+        const slide = Math.max(0, Math.min(1, (1 - stage.camera.aspect) / 0.5));
+        want.pos.set(0.45 - 1.05 * slide, 1.62, 2.95);
+        want.look.set(0.05 - 1.05 * slide, 1.45, -12);
         want.rate = 3;
     }
   }
