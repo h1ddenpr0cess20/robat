@@ -31,9 +31,11 @@ export function createUI(root, { save, handlers: h }) {
     muteBtn);
 
   // ——— the swing button and the hint
-  const swingBtn = el('button', { class: 'swing', onPointerdown: (e) => { e.preventDefault(); e.stopPropagation(); h.onSwing(); } }, 'SWING', el('kbd', {}, 'Space'));
+  const swingKey = el('kbd', {}, 'Space');
+  const swingBtn = el('button', { class: 'swing', onPointerdown: (e) => { e.preventDefault(); e.stopPropagation(); h.onSwing(); } }, 'SWING', swingKey);
   const hint = el('div', { class: 'hint' }, 'Move the mouse to aim · Space or click to swing');
-  const startBtn = el('button', { class: 'pill go start', onClick: () => h.onNewRound() }, 'Start round');
+  const startKey = el('kbd', { hidden: true }, 'A / ✕');
+  const startBtn = el('button', { class: 'pill go start', onClick: () => h.onNewRound() }, 'Start round ', startKey);
   const controls = el('div', { class: 'controls' }, hint, startBtn, swingBtn);
 
   const banner = el('div', { class: 'banner' });
@@ -221,10 +223,25 @@ export function createUI(root, { save, handlers: h }) {
       el('p', {}, 'The ring is where your robot is covering: put it where the pitch will cross the plate, and swing so the barrel meets it. Early and you pull it, late and it goes the other way; over the middle of it and you hit it on the ground, under it and in the air.'),
       el('p', {}, 'The screen past the far net says how hard you hit it, how high, and how far it would have gone. Hit the pads on the far net for a bonus.'),
       el('h3', {}, 'Keys'),
-      el('div', { class: 'keys' }, key('Mouse', 'Aim'), key('Arrows / WASD', 'Aim'), key('Space / click', 'Swing'), key('Enter', 'Start a round'), key('L', 'Locker'), key('M', 'Sound'), key('Esc', 'Close the menu')));
+      el('div', { class: 'keys' }, key('Mouse', 'Aim'), key('Arrows / WASD', 'Aim'), key('Space / click', 'Swing'), key('Enter', 'Start a round'), key('L', 'Locker'), key('M', 'Sound'), key('Esc', 'Close the menu')),
+      el('h3', {}, 'Controller'),
+      el('div', { class: 'keys' }, key('Left stick / D-pad', 'Aim or navigate'), key('A / Cross', 'Start, swing or select'),
+        key('X / Square, RT / R2', 'Swing'), key('LB / L1', 'Aim faster'), key('Start / Options', 'Start or open Machine'),
+        key('Y / Triangle', 'Locker'), key('B / Circle', 'Back')),
+      el('p', {}, 'Press a button to wake the controller. If sound is blocked, click or tap the game once.'));
   }
 
   root.append(scoreboard, topbar, controls, banner, sub, pitchTag, toasts, menuEl, modal);
+
+  // Use the same UI actions for controller and pointer; ignore disabled/hidden controls and native color pickers.
+  const controllerScope = () => !modal.hidden ? modal : !menuEl.hidden ? menuEl : null;
+  const focusables = (scope) => scope ? Array.from(scope.querySelectorAll(
+    'button:not(:disabled), input[type="range"]:not(:disabled), input[type="checkbox"]:not(:disabled)',
+  )).filter((item) => item.getClientRects().length) : [];
+  const setFocus = (item) => {
+    item?.focus({ preventScroll: true });
+    item?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  };
 
   let bannerTimer = 0;
   const ui = {
@@ -253,6 +270,36 @@ export function createUI(root, { save, handlers: h }) {
       setTimeout(() => t.remove(), 3800);
     },
     setBadge(n) { badge.hidden = !n; badge.textContent = String(n); },
+    setController(connected) {
+      root.classList.toggle('controller', connected);
+      startKey.hidden = !connected;
+      swingKey.textContent = connected ? 'A / ✕' : 'Space';
+      hint.textContent = connected ? 'Left stick / D-pad to aim · A / Cross to swing' : 'Move the mouse to aim · Space or click to swing';
+      ui.toast(connected ? 'Controller connected' : 'Controller disconnected');
+    },
+    moveControllerFocus(direction) {
+      const scope = controllerScope();
+      const items = focusables(scope);
+      if (!items.length) return;
+      const current = items.indexOf(document.activeElement);
+      const step = Math.sign(direction);
+      if (Math.abs(direction) === 2 && items[current]?.type === 'range') {
+        const input = items[current];
+        if (step > 0) input.stepUp(); else input.stepDown();
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        return;
+      }
+      const next = current < 0 ? (step > 0 ? 0 : items.length - 1) : (current + step + items.length) % items.length;
+      setFocus(items[next]);
+    },
+    activateControllerFocus() {
+      const scope = controllerScope();
+      const items = focusables(scope);
+      const item = items.includes(document.activeElement) ? document.activeElement
+        : scope === modal ? modal.querySelector('.go') : null;
+      if (item?.type === 'range') return;
+      if (item) item.click(); else setFocus(items[0]);
+    },
     setMuted(m) { muteBtn.classList.toggle('muted', m); },
     /** Which controls show: 'idle' (start a round) or 'batting'. */
     setMode(mode) { controls.classList.toggle('batting', mode === 'batting'); },
