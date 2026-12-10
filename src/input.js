@@ -67,16 +67,20 @@ export function createInput(GFX, ctx, actions) {
 
   // Gamepad: edge-detect buttons across polls so a held button swings once.
   const pad = { down: new Set() };
-  const SWING = [0, 2, 5, 7], DEAD = 0.18;
+  const DEAD = 0.18;
   const readPad = () => {
     const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : [];
     const gp = pads.find((g) => g.connected);
     if (!gp) { pad.down.clear(); return null; }
     const b = (i) => !!gp.buttons[i]?.pressed;
     const pressed = (i) => { const on = b(i), was = pad.down.has(i); if (on) pad.down.add(i); else pad.down.delete(i); return on && !was; };
-    const edges = [0, 1, 2, 3, 5, 7].filter(pressed);
+    const edges = gp.buttons.map((_, i) => i).filter(pressed);
     return { gp, b, edges };
   };
+
+  // Tell the player when the browser sees the controller (browsers hide it until a button is pressed).
+  addEventListener('gamepadconnected', (e) => ctx.ui.toast(`Controller connected: ${e.gamepad.id.slice(0, 40)}`));
+  addEventListener('gamepaddisconnected', () => ctx.ui.toast('Controller disconnected'));
 
   const has = (...ks) => ks.some((k) => keys.has(k));
   return {
@@ -87,7 +91,7 @@ export function createInput(GFX, ctx, actions) {
         for (const i of p.edges) {
           if (i === 1) { if (ui.modalOpen) ui.close(); }
           else if (i === 3) ui.menu.toggle('locker');
-          else if (!ui.modalOpen && SWING.includes(i)) actions.swing();
+          else if (!ui.modalOpen && i !== 4 && i < 12) actions.swing();
         }
       }
       if (ctx.ui.modalOpen) return;
