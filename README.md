@@ -16,7 +16,7 @@ npm run calibrate  # remake the swing table (src/swing-table.js) after the engin
 ```
 
 Controls: the mouse aims (the ring is where your sweet spot will meet the ball). The arrows or WASD also move the
-aim. Space, Enter or a click swings. L opens the locker, M toggles sound, Esc closes the menu. On a phone, drag to aim
+aim. Space, Enter or a click swings. L opens the locker, M toggles sound, Esc closes the menu. A gamepad works too: the left stick or d-pad aims (hold LB to move faster), A, X or a trigger swings, Y opens the locker, B closes the menu. On a phone, drag to aim
 and press SWING.
 
 ## Hitting

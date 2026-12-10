@@ -221,7 +221,7 @@ export function createUI(root, { save, handlers: h }) {
       el('p', {}, 'The ring is where your robot is covering: put it where the pitch will cross the plate, and swing so the barrel meets it. Early and you pull it, late and it goes the other way; over the middle of it and you hit it on the ground, under it and in the air.'),
       el('p', {}, 'The screen past the far net says how hard you hit it, how high, and how far it would have gone. Hit the pads on the far net for a bonus.'),
       el('h3', {}, 'Keys'),
-      el('div', { class: 'keys' }, key('Mouse', 'Aim'), key('Arrows / WASD', 'Aim'), key('Space / click', 'Swing'), key('Enter', 'Start a round'), key('L', 'Locker'), key('M', 'Sound'), key('Esc', 'Close the menu')));
+      el('div', { class: 'keys' }, key('Mouse', 'Aim'), key('Arrows / WASD', 'Aim'), key('Space / click', 'Swing'), key('Enter', 'Start a round'), key('L', 'Locker'), key('M', 'Sound'), key('Gamepad', 'Stick aims · A swings · Y locker · B close'), key('Esc', 'Close the menu')));
   }
 
   root.append(scoreboard, topbar, controls, banner, sub, pitchTag, toasts, menuEl, modal);

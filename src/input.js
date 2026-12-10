@@ -1,6 +1,7 @@
 /**
  * Aiming and swinging. The pointer aims (where it points, on the contact plane over the plate); the arrows and WASD
- * nudge the aim; Space, Enter or a click swings. On a touch screen, dragging aims and the SWING button swings.
+ * nudge the aim; Space, Enter or a click swings. A gamepad's left stick or d-pad aims, A, X or a trigger swings,
+ * Y opens the locker and B closes the menu. On a touch screen, dragging aims and the SWING button swings.
  */
 import { AIM, CONTACT_Z } from './hit.js';
 import { clamp } from './util.js';
@@ -64,10 +65,43 @@ export function createInput(GFX, ctx, actions) {
   addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
   addEventListener('blur', () => keys.clear());
 
+  // Gamepad: edge-detect buttons across polls so a held button swings once.
+  const pad = { down: new Set() };
+  const SWING = [0, 2, 5, 7], DEAD = 0.18;
+  const readPad = () => {
+    const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : [];
+    const gp = pads.find((g) => g.connected);
+    if (!gp) { pad.down.clear(); return null; }
+    const b = (i) => !!gp.buttons[i]?.pressed;
+    const pressed = (i) => { const on = b(i), was = pad.down.has(i); if (on) pad.down.add(i); else pad.down.delete(i); return on && !was; };
+    const edges = [0, 1, 2, 3, 5, 7].filter(pressed);
+    return { gp, b, edges };
+  };
+
   const has = (...ks) => ks.some((k) => keys.has(k));
   return {
     poll(dt) {
+      const p = readPad();
+      if (p) {
+        const { ui } = ctx;
+        for (const i of p.edges) {
+          if (i === 1) { if (ui.modalOpen) ui.close(); }
+          else if (i === 3) ui.menu.toggle('locker');
+          else if (!ui.modalOpen && SWING.includes(i)) actions.swing();
+        }
+      }
       if (ctx.ui.modalOpen) return;
+      if (p) {
+        const a = ctx.game.aim, v = (p.b(4) ? 1.6 : 0.7) * dt;
+        let x = p.gp.axes[0] || 0, y = p.gp.axes[1] || 0;
+        if (Math.hypot(x, y) < DEAD) x = y = 0;
+        if (p.b(14)) x -= 1;
+        if (p.b(15)) x += 1;
+        if (p.b(12)) y -= 1;
+        if (p.b(13)) y += 1;
+        a.x = clamp(a.x + clamp(x, -1, 1) * v, ...AIM.x);
+        a.y = clamp(a.y - clamp(y, -1, 1) * v, ...AIM.y);
+      }
       const a = ctx.game.aim, v = (keys.has('shift') ? 1.6 : 0.7) * dt;
       if (has('arrowleft', 'a')) a.x = clamp(a.x - v, ...AIM.x);
       if (has('arrowright', 'd')) a.x = clamp(a.x + v, ...AIM.x);
