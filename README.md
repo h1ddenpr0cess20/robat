@@ -19,6 +19,13 @@ Controls: the mouse aims (the ring is where your sweet spot will meet the ball).
 aim. Space, Enter or a click swings. L opens the locker, M toggles sound, Esc closes the menu. On a phone, drag to aim
 and press SWING.
 
+**Controller** (standard browser layout; e.g. Xbox or DualShock/DualSense): connect it, focus the game and press a
+button. Left stick or D-pad aims; hold LB / L1 for faster aim. A / Cross starts a round, swings, and selects
+menu items. X / Square and RT / R2 also swing. Start / Options starts a round or opens Machine during play;
+Y / Triangle opens the locker, B / Circle goes back. In menus, use the D-pad or stick to move focus and left/right
+to adjust a focused slider. Custom color pickers use the mouse or touch. If the browser blocks sound until a
+click or key press, click the game once.
+
 ## Hitting
 
 The hitting is physics, not dice:

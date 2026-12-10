@@ -104,7 +104,11 @@ ctx.ui = createUI(document.getElementById('ui'), {
 ctx.ui.setMuted(music.audio.muted);
 ctx.ui.setMode('idle');
 ctx.ui.setBadge(save.newItems().length);
-const input = createInput(GFX, ctx, { swing: () => game.swingNow(), mute: () => ctx.ui.setMuted(music.audio.toggleMute()) });
+const input = createInput(GFX, ctx, {
+  swing: () => game.swingNow(),
+  mute: () => ctx.ui.setMuted(music.audio.toggleMute()),
+  wakeSound: () => music.audio.wake(),
+});
 
 let time = 0, started = false;
 function tick(dt) {

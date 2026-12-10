@@ -142,3 +142,6 @@ input[type=range] { accent-color: var(--cyan); max-width: 200px; width: 100%; }
   .pitchtag { top: 8px; font-size: 13px; padding: 4px 12px; }
   .toasts { top: 84px; left: 8px; }
 }
+
+/* Programmatic gamepad focus needs a visible ring even on a pointer-driven page. */
+.controller :is(.menu, .modal) :focus { outline: 2px solid #39d0ff; outline-offset: 2px; }
