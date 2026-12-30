@@ -1,6 +1,6 @@
 /** The music: the engine's band, playing in the lot's speakers once the sound wakes. */
-import { createAudio } from 'madness-engine/audio';
-import { createBand, THEMES } from 'madness-engine/music/band';
+import { createAudio } from 'madness-classics/audio';
+import { createBand, THEMES } from 'madness-classics/music/band';
 
 export const TEMPO = 118;
 

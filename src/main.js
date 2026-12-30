@@ -7,8 +7,8 @@
  */
 import * as GFX from 'madness-engine/gfx';
 import { createStage } from 'madness-engine/stage';
-import { paintRoom } from 'madness-engine/textures/rooms/venue';
-import { paintSky } from 'madness-engine/textures/skies/skyline';
+import { paintRoom } from 'madness-classics/textures/rooms/venue';
+import { paintSky } from 'madness-classics/textures/skies/skyline';
 import { createCage } from './world.js';
 import { createMachine } from './machine.js';
 import { createBatter } from './batter.js';

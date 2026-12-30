@@ -12,7 +12,8 @@
     "calibrate": "node scripts/calibrate-swing.mjs"
   },
   "dependencies": {
-    "madness-engine": "git+https://github.com/h1ddenpr0cess20/madness-engine.git#claude/admiring-mccarthy-72t8nb"
+    "madness-classics": "git+https://github.com/h1ddenpr0cess20/madness-classics.git",
+    "madness-engine": "git+https://github.com/h1ddenpr0cess20/madness-engine.git"
   },
   "devDependencies": {
     "vite": "^7.1.0"
